@@ -1,0 +1,184 @@
+# Decentralized Community Governance Smart Contract
+
+A comprehensive, stake-based voting platform for decentralized community decision-making on the Stacks blockchain. This smart contract enables transparent, weighted governance with robust security features and administrative controls.
+
+##  Features
+### Core Functionality
+- **Stake-Based Proposal Creation**: Members must stake STX tokens to submit proposals
+- **Weighted Voting System**: Configurable voting power for different community members
+- **Transparent Governance**: All votes and outcomes are publicly verifiable on-chain
+- **Time-Bound Voting**: Proposals have defined voting periods with automatic expiration
+- **Administrative Controls**: Emergency termination and system configuration capabilities
+- **Stake Recovery**: Participants can withdraw stakes after voting periods end
+
+### Security Features
+- **Duplicate Vote Prevention**: Each member can only vote once per proposal
+- **Authorization Controls**: Role-based access for administrative functions
+- **Input Validation**: Comprehensive parameter validation and error handling
+- **Emergency Procedures**: Admin-only emergency termination capabilities
+- **Stake Protection**: Automatic stake return for approved proposals
+
+##  Requirements
+
+- **Stacks Blockchain**: Deployed on Stacks network
+- **Clarinet**: For local development and testing
+- **STX Tokens**: Required for staking and proposal submission
+
+##  Contract Architecture
+### Data Structures
+
+#### Proposals
+```clarity
+community-governance-proposals: {
+  proposal-unique-identifier: uint,
+  proposal-display-title: string,
+  proposal-detailed-description: string,
+  proposal-creator-address: principal,
+  voting-period-start-block-height: uint,
+  voting-period-end-block-height: uint,
+  total-affirmative-votes-count: uint,
+  total-negative-votes-count: uint,
+  unique-participants-count: uint,
+  proposal-currently-active-status: bool,
+  creator-submitted-stake-amount: uint,
+  proposal-creation-block-height: uint
+}
+```
+
+#### Vote Records
+```clarity
+community-member-vote-records: {
+  proposal-unique-identifier: uint,
+  voting-participant-address: principal,
+  submitted-vote-choice: bool,
+  participant-calculated-voting-weight: uint,
+  vote-submission-block-height: uint,
+  vote-submission-timestamp: uint
+}
+```
+
+#### Member Registry
+```clarity
+community-member-voting-power-registry: {
+  member-wallet-address: principal,
+  assigned-individual-voting-weight: uint,
+  voting-power-assignment-block: uint,
+  member-verification-status: bool
+}
+```
+##  Configuration Constants
+
+| Constant | Default Value | Description |
+|----------|---------------|-------------|
+| `MAXIMUM-PROPOSAL-TITLE-LENGTH` | 100 | Maximum characters in proposal title |
+| `MAXIMUM-PROPOSAL-DESCRIPTION-LENGTH` | 500 | Maximum characters in proposal description |
+| `MINIMUM-VOTING-PERIOD-BLOCKS` | 144 | ~1 day minimum voting period |
+| `MAXIMUM-VOTING-PERIOD-BLOCKS` | 4032 | ~4 weeks maximum voting period |
+| `DEFAULT-MEMBER-VOTING-POWER` | 1 | Default voting weight for new members |
+| `ADMINISTRATOR-VOTING-POWER-MULTIPLIER` | 10 | Admin voting power multiplier |
+| `MAXIMUM-INDIVIDUAL-VOTING-POWER` | 1000 | Maximum voting power per member |
+
+##  Usage Guide
+### For Community Members
+
+#### 1. Submit a Proposal
+```clarity
+(contract-call? .governance-contract submit-new-community-proposal 
+  "Proposal Title" 
+  "Detailed description of the proposal")
+```
+
+**Requirements:**
+- Stake the minimum required STX amount
+- Title: 1-100 characters
+- Description: 1-500 characters
+- Governance system must be active
+
+#### 2. Vote on a Proposal
+```clarity
+(contract-call? .governance-contract cast-community-governance-vote 
+  u1 ;; proposal-identifier
+  true) ;; vote-choice (true = yes, false = no)
+```
+
+**Requirements:**
+- Voting period must be active
+- Cannot vote twice on the same proposal
+- Must have voting power > 0
+
+#### 3. Check Proposal Details
+```clarity
+(contract-call? .governance-contract get-proposal-comprehensive-details u1)
+```
+
+#### 4. View Proposal Outcome
+```clarity
+(contract-call? .governance-contract calculate-comprehensive-proposal-outcome u1)
+```
+
+#### 5. Withdraw Stake
+```clarity
+(contract-call? .governance-contract withdraw-participant-staked-amount u1)
+```
+
+### For Administrators
+#### 1. Update Member Voting Power
+```clarity
+(contract-call? .governance-contract update-community-member-voting-power 
+  'SP1234...MEMBER-ADDRESS
+  u5 ;; new-voting-weight
+  true) ;; verification-status
+```
+
+#### 2. Adjust Minimum Stake Requirement
+```clarity
+(contract-call? .governance-contract adjust-minimum-proposal-stake-requirement 
+  u2000000) ;; 2 STX
+```
+
+#### 3. Modify Voting Period Duration
+```clarity
+(contract-call? .governance-contract modify-standard-voting-period-duration 
+  u2016) ;; ~2 weeks in blocks
+```
+
+#### 4. Toggle System Status
+```clarity
+(contract-call? .governance-contract toggle-governance-system-operational-status false)
+```
+
+#### 5. Emergency Termination
+```clarity
+(contract-call? .governance-contract emergency-proposal-termination-procedure u1)
+```
+
+##  Read-Only Functions
+### Query Functions
+- `get-proposal-comprehensive-details(proposal-id)` - Get full proposal information
+- `get-participant-voting-record(proposal-id, voter-address)` - Get user's vote record
+- `get-participant-staked-amount(proposal-id, participant-address)` - Get user's stake amount
+- `get-member-current-voting-power(member-address)` - Get member's voting weight
+- `get-member-verification-status-check(member-address)` - Check if member is verified
+
+### System Status Functions
+- `get-current-proposal-counter-value()` - Get next proposal ID
+- `get-minimum-stake-requirement-amount()` - Get required stake amount
+- `get-standard-voting-period-duration()` - Get voting period length
+- `get-governance-system-operational-status()` - Check if system is active
+- `check-if-voting-period-currently-active(proposal-id)` - Check if proposal is accepting votes
+
+##  Error Codes
+
+| Error Code | Error Name | Description |
+|------------|------------|-------------|
+| u100 | `ERR-UNAUTHORIZED-ACCESS-DENIED` | Caller lacks required permissions |
+| u101 | `ERR-PROPOSAL-NOT-FOUND-IN-SYSTEM` | Proposal ID doesn't exist |
+| u102 | `ERR-FORBIDDEN-ACTION-ATTEMPTED` | Action not allowed in current state |
+| u103 | `ERR-VOTING-PERIOD-HAS-EXPIRED` | Voting period has ended |
+| u104 | `ERR-DUPLICATE-VOTE-SUBMISSION-ATTEMPT` | User already voted on this proposal |
+| u105 | `ERR-INVALID-VOTE-CHOICE-PROVIDED` | Invalid vote option |
+| u106 | `ERR-PROPOSAL-ALREADY-EXISTS-ERROR` | Proposal already exists |
+| u107 | `ERR-ACTIVE-VOTING-STILL-IN-PROGRESS` | Cannot perform action during active voting |
+| u108 | `ERR-INSUFFICIENT-STAKE-BALANCE-ERROR` | Insufficient stake or voting power |
+| u109 | `ERR-INVALID-PARAMETER-VALUE-PROVIDED` | Invalid input parameters |
+| u110 | `ERR-PROPOSAL-CREATION-FAILED-ERROR` | Proposal creation failed |
